@@ -4,6 +4,8 @@ import edu.vcu.cyber.dashboard.graph.interpreters.AVGraphInterpreter;
 import edu.vcu.cyber.dashboard.graph.interpreters.BasicGraphInterpreter;
 import edu.vcu.cyber.dashboard.graph.interpreters.GraphInterpreter;
 
+import java.util.Scanner;
+
 public enum GraphType
 {
 	TOPOLOGY("graph.css", BasicGraphInterpreter.class),
@@ -21,6 +23,17 @@ public enum GraphType
 		this.interpreterClass = interpreterClass;
 	}
 
+
+	/**
+	 * @return the style sheet itself, which ships inside the application
+	 */
+	public String style()
+	{
+		try (Scanner in = new Scanner(GraphType.class.getResourceAsStream("/" + stylesheet), "UTF-8"))
+		{
+			return in.useDelimiter("\\A").next();
+		}
+	}
 
 	public GraphInterpreter getInterpreter()
 	{

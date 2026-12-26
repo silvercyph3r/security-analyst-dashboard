@@ -243,7 +243,7 @@ public class GraphData implements Sink
 		}
 
 		graph.setAttribute(Attributes.GRAPH_ANTIALIAS, true);
-		graph.setAttribute(Attributes.GRAPH_STYLESHEET, "url('./src/main/resources/" + graphType.stylesheet + "')");
+		graph.setAttribute(Attributes.GRAPH_STYLESHEET, graphType.style());
 
 
 		nodes.forEach((key, val) -> val.setNode(graph.addNode(key)));

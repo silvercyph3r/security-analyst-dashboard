@@ -1,12 +1,15 @@
 package edu.vcu.cyber.dashboard.ui;
 
+import edu.vcu.cyber.dashboard.Application;
 import edu.vcu.cyber.dashboard.Config;
 import edu.vcu.cyber.dashboard.av.*;
 import edu.vcu.cyber.dashboard.cybok.CybokQueryHandler;
 import edu.vcu.cyber.dashboard.cybok.queries.UpdateQuery;
 import edu.vcu.cyber.dashboard.data.*;
 import edu.vcu.cyber.dashboard.graph.interpreters.AVGraphInterpreter;
+import edu.vcu.cyber.dashboard.project.AnalysisResults;
 import edu.vcu.cyber.dashboard.project.AppSession;
+import edu.vcu.cyber.dashboard.project.GraphAnalysis;
 import edu.vcu.cyber.dashboard.ui.custom.DockableTabs;
 import edu.vcu.cyber.dashboard.ui.graphpanel.AVGraphPanel;
 import edu.vcu.cyber.dashboard.ui.graphpanel.GraphPanel;
@@ -15,10 +18,12 @@ import edu.vcu.cyber.dashboard.util.BucketData;
 import edu.vcu.cyber.dashboard.util.GraphExporter;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.io.IOException;
 
 public class DashboardUI extends JFrame implements ActionListener
 {
@@ -58,6 +63,10 @@ public class DashboardUI extends JFrame implements ActionListener
 		contentPane.setOpaque(true);
 		setContentPane(contentPane);
 		pack();
+
+		Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+		setSize(Math.min(getWidth(), screen.width), Math.min(getHeight(), screen.height));
+		setLocationRelativeTo(null);
 	}
 
 	public JSplitPane getGraphSplitPane()
@@ -145,7 +154,8 @@ public class DashboardUI extends JFrame implements ActionListener
 //		fileMenu.add("Open").addActionListener(this);
 		fileMenu.add("Load").addActionListener(this);
 		fileMenu.add("Load Last").addActionListener(this);
-		fileMenu.add("Save").addActionListener(this);
+		fileMenu.add("Open Results").addActionListener(this);
+		fileMenu.add("Open Example").addActionListener(this);
 
 		JMenu exportMenu = (JMenu) fileMenu.add(new JMenu("Export"));
 		exportMenu.add("Graph to GraphML").addActionListener(this);
@@ -266,9 +276,12 @@ public class DashboardUI extends JFrame implements ActionListener
 				break;
 
 
-			// power to getting tired of repositioning all of the nodes!
-			case "Save":
-//				ApplicationSettings.saveAll(this);
+			case "Open Results":
+				askOpenResults();
+				break;
+
+			case "Open Example":
+				Application.getInstance().openExample();
 				break;
 
 			case "Load":
@@ -288,12 +301,23 @@ public class DashboardUI extends JFrame implements ActionListener
 			break;
 
 			case "Bucket to CSV":
-				BucketData.saveBukkitData();
-				break;
+			{
+				File file = askBucketFile(true);
+				if (file != null)
+					BucketData.saveBukkitData(file);
+			}
+			break;
 
 			case "Bucket from CSV":
-				BucketData.loadBukkitData(bucket);
-				break;
+			{
+				File file = askBucketFile(false);
+				if (file != null)
+				{
+					showBucket(true);
+					BucketData.loadBukkitData(bucket, file);
+				}
+			}
+			break;
 
 			case "Graph to GraphML":
 				GraphData graphData = AppSession.getFocusedGraphData();
@@ -325,8 +349,35 @@ public class DashboardUI extends JFrame implements ActionListener
 				break;
 
 			case "Redo Analysis":
-				SystemAnalysis.doAnalysis();
+				GraphAnalysis.analyseTopologyGraph();
 				break;
+		}
+	}
+
+	private File askBucketFile(boolean save)
+	{
+		JFileChooser chooser = new JFileChooser(Config.LAST_FILE_LOAD_DIRECTORY);
+		chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), "bucket.csv"));
+		int answer = save ? chooser.showSaveDialog(this) : chooser.showOpenDialog(this);
+		return answer == JFileChooser.APPROVE_OPTION ? chooser.getSelectedFile() : null;
+	}
+
+	private void askOpenResults()
+	{
+		JFileChooser chooser = new JFileChooser(Config.LAST_FILE_LOAD_DIRECTORY);
+		chooser.setDialogTitle("Open what cybok-cli wrote: NAME_full_analysis.csv");
+		chooser.setFileFilter(new FileNameExtensionFilter("cybok-cli results (CSV)", "csv"));
+		if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
+		{
+			Config.LAST_FILE_LOAD_DIRECTORY = chooser.getCurrentDirectory();
+			try
+			{
+				AnalysisResults.open(chooser.getSelectedFile());
+			}
+			catch (IOException e)
+			{
+				Application.getInstance().showProblem("Could not open the results: " + e.getMessage());
+			}
 		}
 	}
 

@@ -1,7 +1,4 @@
-@ECHO OFF
-
-git submodule init
-git submodule update
-
-./gradlew.bar jar
-java -jar ./build/libs/SecurityAnalystDashboard
+@echo off
+rem Builds the dashboard if needed, and opens it.
+cd /d "%~dp0"
+call gradlew.bat run

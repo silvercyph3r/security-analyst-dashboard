@@ -10,11 +10,14 @@ import edu.vcu.cyber.dashboard.graph.listeners.IBDActionListener;
 import edu.vcu.cyber.dashboard.graph.layout.LayeredSectionsLayout;
 import edu.vcu.cyber.dashboard.graph.renderer.SectionRenderer;
 import edu.vcu.cyber.dashboard.project.AppSession;
+import edu.vcu.cyber.dashboard.project.Example;
 import edu.vcu.cyber.dashboard.ui.DashboardUI;
 import edu.vcu.cyber.dashboard.av.AVGraphVisHandler;
 import edu.vcu.cyber.dashboard.ui.graphpanel.GraphPanel;
 
 import javax.swing.*;
+import java.io.File;
+import java.io.IOException;
 
 public class Application
 {
@@ -40,13 +43,49 @@ public class Application
 	 * - Loads the UI
 	 * - Loads the graphs to be displayed on the UI
 	 */
-	public void run()
+	public void run(String... files)
 	{
 		gui = new DashboardUI();
 		gui.display();
 		
 		
 		openProject(new AppSession());
+
+		if (files.length > 0)
+		{
+			session.load(new File(files[0]), new File(files.length > 1 ? files[1] : ""), false);
+			setStatusLabel("Opened " + files[0]);
+		}
+		else
+		{
+			openExample();
+		}
+	}
+
+	/**
+	 * Shows the system from the papers, so there is something to look at from the start
+	 */
+	public void openExample()
+	{
+		try
+		{
+			Example.open();
+		}
+		catch (IOException e)
+		{
+			showProblem("Could not open the example: " + e.getMessage());
+		}
+	}
+
+	/**
+	 * Tells the user what went wrong, in a window they can copy the text from
+	 */
+	public void showProblem(String text)
+	{
+		JTextArea message = new JTextArea(text);
+		message.setEditable(false);
+		message.setOpaque(false);
+		JOptionPane.showMessageDialog(gui, message, "Security Analyst Dashboard", JOptionPane.WARNING_MESSAGE);
 	}
 	
 	/**

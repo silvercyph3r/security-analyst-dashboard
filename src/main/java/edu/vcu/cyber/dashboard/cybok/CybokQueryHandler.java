@@ -3,7 +3,6 @@ package edu.vcu.cyber.dashboard.cybok;
 import edu.vcu.cyber.dashboard.SystemConfiguration;
 import edu.vcu.cyber.dashboard.cybok.queries.AttackChainSearchQuery;
 import edu.vcu.cyber.dashboard.cybok.queries.UpdateQuery;
-import sun.rmi.log.LogOutputStream;
 
 import java.io.*;
 import java.util.Queue;

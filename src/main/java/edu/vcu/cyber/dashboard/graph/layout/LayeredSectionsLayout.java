@@ -83,9 +83,9 @@ public class LayeredSectionsLayout
 
 
 	/**
-	 * finds the next layer of nodes to be placed
+	 * finds the next layer of nodes to be placed: those whose parents in this section all have a place
 	 */
-	private List<Node> getNextLayer(LayoutSection section)
+	private List<Node> getNextLayer(LayoutSection section, boolean pointsUp)
 	{
 
 		List<Node> layer = new ArrayList<>();
@@ -95,10 +95,10 @@ public class LayeredSectionsLayout
 		{
 			if (!node.hasAttribute(ATTR_PLACED))
 			{
-				for (Edge edge : node.getEnteringEdgeSet())
+				for (Edge edge : pointsUp ? node.getLeavingEdgeSet() : node.getEnteringEdgeSet())
 				{
-					Node other = edge.getOpposite(node);
-					if (!other.hasAttribute(ATTR_PLACED))
+					Node parent = edge.getOpposite(node);
+					if (section.nodes.contains(parent) && !parent.hasAttribute(ATTR_PLACED))
 					{
 						continue layerCheck;
 					}
@@ -109,6 +109,23 @@ public class LayeredSectionsLayout
 		layer.forEach(node -> node.addAttribute(ATTR_PLACED));
 
 		return layer;
+	}
+
+	/**
+	 * Some models draw their edges from a mission down to the parts it needs, others from the
+	 * parts up to the mission. The edges between sections show which kind this is.
+	 */
+	private boolean pointsUp()
+	{
+		int up = 0;
+		for (Edge edge : graph.getEdgeSet())
+		{
+			int from = sectionList.indexOf(sections.get((String) edge.getSourceNode().getAttribute(ATTR_SECTION)));
+			int to = sectionList.indexOf(sections.get((String) edge.getTargetNode().getAttribute(ATTR_SECTION)));
+			if (from >= 0 && to >= 0)
+				up += Integer.compare(from, to);
+		}
+		return up > 0;
 	}
 
 	/**
@@ -127,9 +144,11 @@ public class LayeredSectionsLayout
 			for (Edge edge : edges)
 			{
 				Node other = edge.getOpposite(node);
-				double px = other.getAttribute("x");
-				sumX += px;
-				count++;
+				if (other.hasAttribute("x")) // a node of an unknown section has no place in the layout
+				{
+					sumX += other.getNumber("x");
+					count++;
+				}
 			}
 			if (count > 0)
 			{
@@ -171,9 +190,7 @@ public class LayeredSectionsLayout
 			{
 				layer.sort((n1, n2) ->
 				{
-					double x1 = n1.getAttribute("x");
-					double x2 = n2.getAttribute("x");
-					return (int) (x1 - x2);
+					return Double.compare(n1.getNumber("x"), n2.getNumber("x"));
 
 				});
 
@@ -242,14 +259,30 @@ public class LayeredSectionsLayout
 			}
 		}
 
+		boolean pointsUp = pointsUp();
 		sectionList.forEach((section) ->
 		{
 			section.layers.clear();
 
 			List<Node> layer;
-			while (!(layer = getNextLayer(section)).isEmpty())
+			while (!(layer = getNextLayer(section, pointsUp)).isEmpty())
 			{
 				section.layers.add(layer);
+			}
+
+			// Nodes that depend on each other never become free, so they share the last layer.
+			List<Node> rest = new ArrayList<>();
+			for (Node node : section.nodes)
+			{
+				if (!node.hasAttribute(ATTR_PLACED))
+				{
+					node.addAttribute(ATTR_PLACED);
+					rest.add(node);
+				}
+			}
+			if (!rest.isEmpty())
+			{
+				section.layers.add(rest);
 			}
 		});
 	}

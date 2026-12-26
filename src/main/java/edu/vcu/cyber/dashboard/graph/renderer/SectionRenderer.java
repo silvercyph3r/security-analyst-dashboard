@@ -45,6 +45,12 @@ public class SectionRenderer implements LayerRenderer
 	                   int widthPx, int heightPx, double minXGu, double minYGu,
 	                   double maxXGu, double maxYGu)
 	{
+		if (minXGu == maxXGu) // nothing has been measured before the first frame, so draw this on the second
+		{
+			gp.repaint();
+			return;
+		}
+
 		double regionWidth = (maxXGu - minXGu) * px2Gu;
 		double regionHeight = (maxYGu - minYGu) * px2Gu;
 
