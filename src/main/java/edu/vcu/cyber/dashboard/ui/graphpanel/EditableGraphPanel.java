@@ -1,6 +1,5 @@
 package edu.vcu.cyber.dashboard.ui.graphpanel;
 
-import com.alee.utils.swing.PopupMenuAdapter;
 import edu.vcu.cyber.dashboard.Config;
 import edu.vcu.cyber.dashboard.av.AttackVectors;
 import edu.vcu.cyber.dashboard.data.GraphType;
@@ -13,6 +12,7 @@ import edu.vcu.cyber.dashboard.util.Utils;
 
 import javax.swing.*;
 import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -34,12 +34,22 @@ public class EditableGraphPanel extends GraphPanel implements ActionListener
 		{
 			final JCheckBoxMenuItem cb = new JCheckBoxMenuItem("Show Attack Surfaces");
 			popupMenu.add(cb).addActionListener(this);
-			popupMenu.addPopupMenuListener(new PopupMenuAdapter()
+			popupMenu.addPopupMenuListener(new PopupMenuListener()
 			{
 				@Override
 				public void popupMenuWillBecomeVisible(PopupMenuEvent e)
 				{
 					cb.setSelected(Config.showAttackSurfaces);
+				}
+
+				@Override
+				public void popupMenuWillBecomeInvisible(PopupMenuEvent e)
+				{
+				}
+
+				@Override
+				public void popupMenuCanceled(PopupMenuEvent e)
+				{
 				}
 			});
 			popupMenu.add(CMD_SHOW_ATTACK_VECTORS).addActionListener(this);

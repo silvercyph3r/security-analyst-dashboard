@@ -13,7 +13,6 @@ import org.graphstream.ui.swingViewer.ViewPanel;
 import org.graphstream.ui.view.Camera;
 import org.graphstream.ui.view.View;
 import org.graphstream.ui.view.util.DefaultMouseManager;
-import scala.App;
 
 import java.awt.event.*;
 import java.util.ArrayList;

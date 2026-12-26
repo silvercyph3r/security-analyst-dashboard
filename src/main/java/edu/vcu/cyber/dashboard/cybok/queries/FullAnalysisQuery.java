@@ -2,14 +2,10 @@ package edu.vcu.cyber.dashboard.cybok.queries;
 
 import edu.vcu.cyber.dashboard.Application;
 import edu.vcu.cyber.dashboard.Config;
-import edu.vcu.cyber.dashboard.av.AttackVectors;
-import edu.vcu.cyber.dashboard.av.VisHandler;
 import edu.vcu.cyber.dashboard.cybok.CybokQuery;
-import edu.vcu.cyber.dashboard.data.*;
-import edu.vcu.cyber.dashboard.project.AppSession;
-import edu.vcu.cyber.dashboard.util.*;
+import edu.vcu.cyber.dashboard.project.AnalysisResults;
 
-import java.util.*;
+import java.io.IOException;
 
 public class FullAnalysisQuery extends CybokQuery<FullAnalysisQuery> implements CybokQuery.Result<FullAnalysisQuery>
 {
@@ -37,69 +33,17 @@ public class FullAnalysisQuery extends CybokQuery<FullAnalysisQuery> implements 
 	public String[] searchQuery()
 	{
 		Config.HIDDEN_DATA.mkdirs();
+		Config.FILE_AV_GRAPH.delete(); // so that old results are never shown for a new system
 		return new String[]{"-i", input, "-o", Config.HIDDEN_DATA.getAbsoluteFile().toString() + "/tmp"};
 	}
 	
 	
-	private List<String> attackSurfaces = new ArrayList<>();
-//	private Map<String, List<AttackVector>> components = new HashMap<>();
-//	private List<AttackVector> activeList;
-//	private String violated;
-//
-//	private boolean isAttackSurfaceAnalysis = false;
-
-//	private static final String ATTACK_REGEX_PATTERN = "(CVE|CAPEC|CWE).([0-9]*[\\-]?[0-9]*)(.*)";
-//	private static final Pattern pattern = Pattern.compile(ATTACK_REGEX_PATTERN);
-	
 	@Override
 	public void onMessage(String line)
 	{
-//
-//		if (line.equals("Attack surface analysis"))
-//		{
-//			isAttackSurfaceAnalysis = true;
-//			return;
-//		}
-//		else if (line.equals("Full system analysis"))
-//		{
-//			return;
-//		}
-//
-//		Matcher matcher = pattern.matcher(line);
-//		if (matcher.find())
-//		{
-//			String db = matcher.group(1);
-//			String id = matcher.group(2);
-//			String text = "";
-//			if (matcher.groupCount() == 3)
-//			{
-//				text = matcher.group(3);
-//			}
-//
-//			AttackVector tmp = AttackVectors.addAttack(new AttackVector(db, id, text), violated);
-////			activeList.add(tmp);
-//
-//			tmp.hidden = !AttackVectors.showCVENodes && tmp.type == AttackType.CVE;
-//
-//		}
-//		else if (isAttackSurfaceAnalysis && line.contains(" -> "))
-//		{
-//			String[] args = line.split(" -> ");
-//			attackSurfaces.add(args[0]);
-//			attackSurfaces.add(args[1]);
-//		}
-//		else
-//		{
-//			if (!line.contains("--") && !line.contains("==") && line.length() > 0)
-//			{
-//				violated = line;
-////				activeList = components.computeIfAbsent(violated, key -> new ArrayList<>());
-////				System.out.println("Violated: " + violated);
-//			}
-//		}
+		System.out.println(line);
 	}
-	
-	
+
 	@Override
 	public void onFinish(boolean error)
 	{
@@ -109,33 +53,18 @@ public class FullAnalysisQuery extends CybokQuery<FullAnalysisQuery> implements 
 	@Override
 	public void onResult(FullAnalysisQuery query)
 	{
-		
-		// load attack vector information
-		AttackVectors.clearAll();
-		CSVParser.readCSV(Config.FILE_AV_GRAPH);
-		CSVParser.readCSV(Config.FILE_ATTACK_SURFACE_EV);
-		AttackVectors.resolveAttacks();
-		AttackVectors.printStats();
-//		AttackVectors.getAllAttackVectors().forEach(av -> av.addToGraph(AppSession.getInstance().getAvGraph().getGraph()));
-		
-		// reset the visualizer to and display all nodes
-		VisHandler.dataUpdate();
-		
-		// load attack surface information
-		GraphData as = GraphMLParser.parse(Config.FILE_ATTACK_SURFACE, GraphType.ATTACK_SURFACE);
-		GraphData top = AppSession.getInstance().getTopGraph();
-		
-		as.getNodes().forEach(node ->
+		if (!Config.FILE_AV_GRAPH.exists())
 		{
-			if (top.getNode(node.getId()) == null)
-			{
-				NodeData nd = top.addNode(node.getId());
-				node.getTargets().forEach(t -> top.addEdge(node.getId(), t.getId()));
-				nd.setAttribute(Attributes.ATTACK_SURFACE, "true");
-			}
-		});
-		
-		Utils.updateAttackSurfaces();
-		
+			Application.getInstance().showProblem("cybok-cli finished without writing any results.\nTo see why, run it yourself:\n\npython3 cybok -i " + input);
+			return;
+		}
+		try
+		{
+			AnalysisResults.show(Config.FILE_AV_GRAPH, Config.FILE_ATTACK_SURFACE_EV, Config.FILE_ATTACK_SURFACE);
+		}
+		catch (IOException e)
+		{
+			Application.getInstance().showProblem("Could not read the results: " + e.getMessage());
+		}
 	}
 }

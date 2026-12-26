@@ -1,7 +1,6 @@
 package edu.vcu.cyber.dashboard;
 
 import edu.vcu.cyber.dashboard.cybok.CybokQueryHandler;
-import edu.vcu.cyber.dashboard.data.SystemAnalysis;
 import edu.vcu.cyber.dashboard.util.EnvUtils;
 
 import javax.swing.*;
@@ -35,30 +34,22 @@ public class MainClass
 
 	/**
 	 * The main method for the entire application
+	 *
+	 * @param args nothing to open the example, or a topology model and optionally a specification model
 	 */
 	public static void main(String[] args)
 	{
 
 		Config.setup();
-		if (SystemConfiguration.verifyDependancies())
-		{
-
-//			EnvUtils.listLookAndFeels();
-			EnvUtils.setLookAndFeel();
-			EnvUtils.setGraphStreamRenderer();
-			EnvUtils.registerFonts();
-			EnvUtils.setGlobalUIFont(new FontUIResource("Fira Sans Light", Font.PLAIN, 14));
-
-			CybokQueryHandler.setupHandler();
-
-//			if (!CybokQueryHandler.isCybokInstalled())
-//			{
-//				SystemAnalysis.makePathDefaults();
-//			}
-
-			Application app = new Application();
-			app.run();
-		}
 		Runtime.getRuntime().addShutdownHook(new Thread(Config::save));
+
+		EnvUtils.setLookAndFeel();
+		EnvUtils.setGraphStreamRenderer();
+		EnvUtils.registerFonts();
+		EnvUtils.setGlobalUIFont(new FontUIResource("Fira Sans Light", Font.PLAIN, 14));
+
+		CybokQueryHandler.setupHandler();
+
+		SwingUtilities.invokeLater(() -> new Application().run(args));
 	}
 }

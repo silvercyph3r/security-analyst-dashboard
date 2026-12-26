@@ -18,8 +18,6 @@ import edu.vcu.cyber.dashboard.util.GraphMLParser;
 import org.graphstream.graph.Graph;
 import org.graphstream.graph.Node;
 import org.graphstream.ui.graphicGraph.GraphicGraph;
-import scala.collection.immutable.HashMap;
-import scala.collection.immutable.Map;
 
 import javax.swing.*;
 import java.io.File;

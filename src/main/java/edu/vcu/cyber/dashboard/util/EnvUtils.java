@@ -1,14 +1,9 @@
 package edu.vcu.cyber.dashboard.util;
 
-import com.alee.laf.WebLookAndFeel;
-
 import javax.swing.*;
 import java.awt.*;
-import java.io.File;
 import java.io.IOException;
-import java.net.URL;
-import java.util.Enumeration;
-import java.util.Objects;
+import java.io.InputStream;
 
 public class EnvUtils
 {
@@ -38,54 +33,45 @@ public class EnvUtils
 		}
 	}
 
+	/**
+	 * Uses the look that ships with Java on every platform
+	 */
 	public static void setLookAndFeel()
 	{
-		WebLookAndFeel.install();
-//		PlafOptions.setAsLookAndFeel();
-//		try
-//		{
-////			UIManager.setLookAndFeel("com.sun.java.swing.plaf.gtk.GTKLookAndFeel");
-////			UIManager.setLookAndFeel("javax.swing.plaf.metal.MetalLookAndFeel");
-//			UIManager.setLookAndFeel("com.pagosoft.plaf.PgsLookAndFeel");
-//		}
-//		catch (Exception e)
-//		{
-//			e.printStackTrace();
-//			// handle exception
-//		}
-	}
-
-	public static void registerFonts()
-	{
-
-
-		try
+		for (UIManager.LookAndFeelInfo info : UIManager.getInstalledLookAndFeels())
 		{
-			GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
-
-			Enumeration<URL> en = EnvUtils.class.getClassLoader().getResources("/font/");
-			while (en.hasMoreElements())
+			if (info.getName().equals("Nimbus"))
 			{
-				URL url = en.nextElement();
-//				System.out.println(url);
-			}
-
-
-			for (File f : Objects.requireNonNull(new File("./src/main/resources/font/").listFiles()))
-			{
-				if (f.getName().endsWith(".ttf"))
+				try
 				{
-					Font font = Font.createFont(Font.TRUETYPE_FONT, f);
-					ge.registerFont(font);
+					UIManager.put("control", new Color(245, 245, 245));
+					UIManager.setLookAndFeel(info.getClassName());
+				}
+				catch (Exception e)
+				{
+					System.err.println("Keeping the default look: " + e);
 				}
 			}
 		}
-		catch (IOException | FontFormatException e)
+	}
+
+	/**
+	 * Registers the fonts that ship with the application, wherever it runs from
+	 */
+	public static void registerFonts()
+	{
+		GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
+		for (String name : new String[]{"Light", "Regular", "Medium"})
 		{
-			e.printStackTrace();
-			//Handle exception
+			try (InputStream in = EnvUtils.class.getResourceAsStream("/font/FiraSans-" + name + ".ttf"))
+			{
+				if (in != null)
+					ge.registerFont(Font.createFont(Font.TRUETYPE_FONT, in));
+			}
+			catch (IOException | FontFormatException e)
+			{
+				System.err.println("Could not load the " + name + " font: " + e);
+			}
 		}
-
-
 	}
 }

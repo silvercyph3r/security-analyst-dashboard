@@ -5,185 +5,133 @@ import edu.vcu.cyber.dashboard.av.AttackVectors;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
+/**
+ * Reads the attack vectors that cybok-cli writes
+ */
 public class CSVParser
 {
-	public static void readCSV(File file)
+	private static final int COLUMNS = 9;
+
+	/**
+	 * Adds every attack vector in the file to the current ones
+	 *
+	 * @return how many rows were read
+	 */
+	public static int readCSV(File file) throws IOException
 	{
+		int read = 0, skipped = 0;
+		try (BufferedReader in = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8))
+		{
+			readRow(in); // the header
+			String[] row;
+			while ((row = readRow(in)) != null)
+			{
+				if (addAttack(row))
+					read++;
+				else
+					skipped++;
+			}
+		}
+		if (skipped > 0)
+			System.err.println(file.getName() + ": skipped " + skipped + " rows that are not attack vectors");
+		return read;
+	}
+
+	private static boolean addAttack(String[] row)
+	{
+		if (row.length < COLUMNS)
+			return false;
+
+		AttackVector attack;
 		try
 		{
-			BufferedReader in = new BufferedReader(new FileReader(file));
-			String line = in.readLine(); // reads the header, but isn't needed
-			while ((line = in.readLine()) != null)
-			{
-				try
-				{
-					ParserData info = new ParserData();
-					info.parse(line);
-
-					//resolve full related names since it's not consistent in the existing .csv files
-					for (int i = 0; i < info.related_cwe.length; i++)
-					{
-						if (!info.related_cwe[i].contains("CWE-"))
-						{
-							info.related_cwe[i] = "CWE-" + info.related_cwe[i];
-						}
-					}
-					for (int i = 0; i < info.related_cve.length; i++)
-					{
-						if (!info.related_cve[i].contains("CVE-"))
-						{
-							info.related_cve[i] = "CVE-" + info.related_cve[i];
-						}
-					}
-					for (int i = 0; i < info.related_capec.length; i++)
-					{
-						if (!info.related_capec[i].contains("CAPEC-"))
-						{
-							info.related_capec[i] = "CAPEC-" + info.related_capec[i];
-						}
-					}
-
-
-				}
-				catch (Exception e)
-				{
-//					e.printStackTrace();
-				}
-			}
-			in.close();
-
+			attack = new AttackVector(row[3], row[4]);
 		}
-		catch (Exception e)
+		catch (IllegalArgumentException e)
 		{
-			e.printStackTrace();
+			return false; // not from CAPEC, CWE or CVE
 		}
-		finally
-		{
-		}
+		attack.description = row[2];
+		attack.related_cwe = related("CWE-", row[5]);
+		attack.related_capec = related("CAPEC-", row[6]);
+		attack.related_cve = related("CVE-", row[7]);
+		attack.contents = row[8];
+		AttackVectors.addAttack(attack, row[0]);
+		return true;
 	}
 
-
-	public static class ParserData
+	/**
+	 * Lists look like CWE-20, or ['148', '627'], or ['N/A'], and may leave the prefix out
+	 */
+	static String[] related(String prefix, String field)
 	{
-		String violated_component;
-		int hits_for_component;
-		String attack_vector;
-		String database;
-		String id;
-		String[] related_cwe;
-		String[] related_capec;
-		String[] related_cve;
-		String contents;
-
-		int pos;
-
-		String[] parseArray(String[] input)
-		{
-			String field = readField(input);
-			field = field.replaceAll("[\\[\\]'|\"\\s]", "");
-			if (field.equals("N/A"))
-			{
-				return new String[]{};
-			}
-			return field.split(",");
-		}
-
-		private String readField(String[] input)
-		{
-			if (input[pos].startsWith("\""))
-			{
-				StringBuilder sb = new StringBuilder();
-				for (; pos < input.length; pos++)
-				{
-					sb.append(input[pos]);
-					if (!input[pos].endsWith("\""))
-					{
-						sb.append(",");
-					}
-					else
-					{
-						break;
-					}
-				}
-				pos++;
-				String ret = sb.toString().trim();
-				ret = ret.replace("\"\"", "\"");
-				if (ret.startsWith("\""))
-					ret = ret.substring(1);
-				if (ret.endsWith("\""))
-					ret = ret.substring(0, ret.length() - 2);
-				return ret;
-			}
-			return input[pos++];
-		}
-
-		void parse(String line)
-		{
-			pos = 0;
-			String[] data = line.split(",");
-
-
-			violated_component = readField(data);
-			try
-			{
-				hits_for_component = Integer.valueOf(readField(data));
-			}
-			catch (Exception e)
-			{
-				hits_for_component = 0;
-			}
-			attack_vector = readField(data);
-			database = readField(data);
-			id = readField(data);
-
-			AttackVector attackVector = new AttackVector(database, id);
-			attackVector.description = attack_vector;
-			related_cwe = attackVector.related_cwe = parseArray(data);
-			related_capec = attackVector.related_capec = parseArray(data);
-			related_cve = attackVector.related_cve = parseArray(data);
-			contents = attackVector.contents = readField(data);
-
-			AttackVectors.addAttack(attackVector, violated_component);
-
-
-		}
-
-		public String toString()
-		{
-			StringBuilder sb = new StringBuilder();
-			sb.append(violated_component).append(" :: ")
-					.append(attack_vector).append(" :: ")
-					.append(database).append("-").append(id).append(" :: ");
-			sb.append("\n\tcwe[");
-			if (related_cwe != null)
-			{
-				for (String s : related_cwe)
-				{
-					sb.append(s).append(", ");
-				}
-			}
-			sb.append("],\n\tcapec[");
-			if (related_capec != null)
-			{
-				for (String s : related_capec)
-				{
-					sb.append(s).append(", ");
-				}
-			}
-			sb.append("],\n\tcve[");
-			if (related_cve != null)
-			{
-				for (String s : related_cve)
-				{
-					sb.append(s).append(", ");
-				}
-			}
-			sb.append("], ").append("\n\t\tContents: ").append(contents);
-
-			return sb.toString();
-		}
+		return Arrays.stream(field.replaceAll("[\\[\\]'|\"\\s]", "").split(","))
+				.filter(name -> !name.isEmpty() && !name.equals("N/A"))
+				.map(name -> name.startsWith(prefix) ? name : prefix + name)
+				.toArray(String[]::new);
 	}
 
+	/**
+	 * Reads one row, which can span several lines when a quoted field does
+	 *
+	 * @return the fields, or null at the end of the file
+	 */
+	static String[] readRow(Reader in) throws IOException
+	{
+		List<String> fields = new ArrayList<>();
+		StringBuilder field = new StringBuilder();
+		boolean quoted = false, any = false;
+		int c;
+		while ((c = in.read()) != -1)
+		{
+			any = true;
+			if (quoted)
+			{
+				if (c != '"')
+				{
+					field.append((char) c);
+					continue;
+				}
+				in.mark(1);
+				if (in.read() == '"') // two quotes stand for one
+				{
+					field.append('"');
+				}
+				else
+				{
+					in.reset();
+					quoted = false;
+				}
+			}
+			else if (c == '"')
+			{
+				quoted = true;
+			}
+			else if (c == ',')
+			{
+				fields.add(field.toString());
+				field.setLength(0);
+			}
+			else if (c == '\n')
+			{
+				break;
+			}
+			else if (c != '\r')
+			{
+				field.append((char) c);
+			}
+		}
+		if (!any)
+			return null;
+		fields.add(field.toString());
+		return fields.toArray(new String[0]);
+	}
 }

@@ -5,7 +5,6 @@ import edu.vcu.cyber.dashboard.av.AttackVector;
 import edu.vcu.cyber.dashboard.av.VisHandler;
 import edu.vcu.cyber.dashboard.ui.BucketPanel;
 import edu.vcu.cyber.dashboard.util.Utils;
-import sun.reflect.generics.tree.Tree;
 
 import javax.swing.*;
 import javax.swing.event.TreeExpansionEvent;

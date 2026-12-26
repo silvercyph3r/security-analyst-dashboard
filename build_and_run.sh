@@ -1,8 +1,3 @@
-#!/bin/bash
-
-git submodule init
-git submodule update
-
-./gradlew jar
-
-java -jar ./build/libs/SecurityAnalystDashboard.jar
+#!/bin/sh
+# Builds the dashboard if needed, and opens it.
+cd "$(dirname "$0")" && exec ./gradlew run

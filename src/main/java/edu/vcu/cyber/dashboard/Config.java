@@ -14,7 +14,10 @@ public class Config
 	public static boolean showAttackSurfaces = false;
 	public static boolean USE_SPEC_GRAPH = true;
 
-	public static final File HIDDEN_DATA = new File("./.cybok/");
+	/**
+	 * Settings and analysis results, kept in the user's home so the application can run from any folder
+	 */
+	public static final File HIDDEN_DATA = new File(System.getProperty("user.home"), ".security-analyst-dashboard");
 	public static final String TEMP_DATA_NAME = "tmp";
 
 	public static final File FILE_AV_GRAPH = new File(HIDDEN_DATA, TEMP_DATA_NAME + "_full_analysis.csv");
